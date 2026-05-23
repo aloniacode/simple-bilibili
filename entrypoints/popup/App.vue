@@ -4,43 +4,44 @@ import type { TimeOfDay } from '@/types'
 import { Icon } from '@iconify/vue'
 import clockIcon from '@iconify-icons/tabler/clock'
 import chartIcon from '@iconify-icons/tabler/chart-bar'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { useStorage } from '@/composables/useStorage'
 
-const columns = ref(4)
-const todayTotalTime = ref(0)
+const columns = useStorage<number>('cols', 4)
+const timeData = ref<TimeOfDay[]>([])
+
+const date = getDate()
+const todayTotalTime = computed(() => {
+  const target = timeData.value.find((item) => item.date === date)
+  return target ? target.value : 0
+})
 
 function setColumns(cols: number) {
   columns.value = cols
-  browser.storage.local.set({ cols })
 }
 
 function openRecordPage() {
   browser.tabs.create({ url: browser.runtime.getURL('record/index.html') })
 }
 
-let timer: ReturnType<typeof setInterval> | null = null
+const onChangedListener = (changes: Record<string, browser.storage.StorageChange>) => {
+  if (changes.time) {
+    timeData.value = changes.time.newValue || []
+  }
+}
 
 onMounted(() => {
-  browser.storage.local.get('cols').then(({ cols }) => {
-    if (cols) columns.value = cols
+  browser.storage.local.get('time').then(({ time }) => {
+    timeData.value = time || []
   })
-
-  const date = getDate()
-  timer = setInterval(() => {
-    browser.storage.local.get('time').then(({ time }) => {
-      if (time) {
-        const target = (time as TimeOfDay[]).find((item) => item.date === date)
-        if (target) todayTotalTime.value = target.value
-      }
-    })
-  }, 1000)
+  browser.storage.local.onChanged.addListener(onChangedListener)
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  browser.storage.local.onChanged.removeListener(onChangedListener)
 })
 
 const colOptions = [3, 4, 5]

@@ -16,7 +16,15 @@
       "Bash(git status *)",
       "Bash(echo \"exit: $?\")",
       "Bash(ls src/)",
-      "Bash(ls -la .wxt/tsconfig.json)"
+      "Bash(ls -la .wxt/tsconfig.json)",
+      "Bash(pnpm exec *)",
+      "Bash(pnpm build *)",
+      "Bash(npx vue-tsc *)",
+      "Bash(pnpm add *)",
+      "Bash(ls -la public/icons/)",
+      "Bash(ls -la assets/icons/)",
+      "Bash(ls -la src/icons/)",
+      "Bash(pnpm remove *)"
     ]
   }
 }

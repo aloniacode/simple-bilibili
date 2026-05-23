@@ -72,7 +72,7 @@ function renderChart() {
   })
 
   chart.interaction('tooltip', {
-    render: (_e: any, { title, items }: any) => {
+    render: (_e: unknown, { title, items }: { title: string; items?: Array<{ value: number }> }) => {
       const value = items?.[0]?.value ?? 0
       return `<div style="padding:8px 12px;background:hsl(var(--card));color:hsl(var(--card-foreground));border-radius:6px;font-size:14px">${title}: ${formatTime(value)}</div>`
     },
