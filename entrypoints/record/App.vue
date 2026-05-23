@@ -161,10 +161,10 @@ onMounted(() => {
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" @click="exportData" :disabled="timeData.length === 0">
-            <Icon :icon="downloadIcon" class="w-4 h-4 mr-1.5" />导出数据
+            <Icon :icon="uploadIcon" class="w-4 h-4 mr-1.5" />导出数据
           </Button>
           <Button variant="outline" size="sm" @click="importData">
-            <Icon :icon="uploadIcon" class="w-4 h-4 mr-1.5" />导入数据
+            <Icon :icon="downloadIcon" class="w-4 h-4 mr-1.5" />导入数据
           </Button>
           <input ref="fileInput" type="file" accept=".json" class="hidden" @change="handleFileChange" />
           <span v-if="importStatus === 'success'" class="text-xs text-green-600 dark:text-green-400">导入成功</span>
