@@ -82,6 +82,7 @@ function renderChart() {
     title: false,
     labelFill: isDark ? '#fff' : '#000',
     labelFormatter: (date: string) => date.substring(date.indexOf('-') + 1),
+    tickFilter: (_: unknown, i: number, data: unknown[]) => i % 7 === 0 || i === data.length - 1,
   })
   chart.axis('y', {
     title: false,
