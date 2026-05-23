@@ -19,7 +19,7 @@ import { Chart } from '@antv/g2'
 const { theme, toggle } = useTheme()
 
 const timeData = ref<TimeOfDay[]>([])
-const chartRef = ref<HTMLCanvasElement | null>(null)
+const chartRef = ref<HTMLDivElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const importStatus = ref<'idle' | 'success' | 'error'>('idle')
 let chart: Chart | null = null
@@ -215,7 +215,7 @@ onMounted(() => {
           <span>（单位：秒）</span>
         </div>
         <div class="h-[500px]">
-          <canvas ref="chartRef"></canvas>
+          <div ref="chartRef"></div>
         </div>
       </Card>
 
