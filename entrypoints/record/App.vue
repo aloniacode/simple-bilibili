@@ -10,6 +10,8 @@ import eyeIcon from '@iconify-icons/tabler/eye'
 import sunIcon from '@iconify-icons/tabler/sun'
 import moonIcon from '@iconify-icons/tabler/moon'
 import githubIcon from '@iconify-icons/tabler/brand-github'
+import downloadIcon from '@iconify-icons/tabler/download'
+import uploadIcon from '@iconify-icons/tabler/upload'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chart } from '@antv/g2'
@@ -18,6 +20,8 @@ const { theme, toggle } = useTheme()
 
 const timeData = ref<TimeOfDay[]>([])
 const chartRef = ref<HTMLCanvasElement | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const importStatus = ref<'idle' | 'success' | 'error'>('idle')
 let chart: Chart | null = null
 
 const total = computed(() => timeData.value.reduce((acc, cur) => acc + cur.value, 0))
@@ -89,6 +93,59 @@ watch(theme, () => {
   if (timeData.value.length > 0) renderChart()
 })
 
+function exportData() {
+  const blob = new Blob([JSON.stringify(timeData.value, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `simple-bilibili-backup-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function importData() {
+  fileInput.value?.click()
+}
+
+function handleFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result as string) as TimeOfDay[]
+      if (!Array.isArray(imported) || !imported.every((item) => typeof item.date === 'string' && typeof item.value === 'number')) {
+        importStatus.value = 'error'
+        return
+      }
+
+      const merged = new Map<string, number>()
+      for (const entry of timeData.value) {
+        merged.set(entry.date, entry.value)
+      }
+      for (const entry of imported) {
+        const existing = merged.get(entry.date)
+        merged.set(entry.date, existing ? Math.max(existing, entry.value) : entry.value)
+      }
+
+      const result = Array.from(merged.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-30)
+        .map(([date, value]) => ({ date, value }))
+
+      timeData.value = result
+      browser.storage.local.set({ time: result })
+      importStatus.value = 'success'
+    } catch {
+      importStatus.value = 'error'
+    }
+  }
+  reader.readAsText(file)
+  input.value = ''
+}
+
 onMounted(() => {
   browser.storage.local.get('time').then((result) => {
     timeData.value = result.time || []
@@ -101,15 +158,28 @@ onMounted(() => {
   <div class="min-h-full bg-background">
     <div class="container mx-auto max-w-4xl px-6 py-8 space-y-6">
       <!-- Header -->
-      <div class="flex justify-end items-center gap-3">
-        <Button variant="ghost" size="icon" @click="toggle" :title="theme === 'light' ? '切换深色模式' : '切换浅色模式'">
-          <Icon :icon="theme === 'light' ? sunIcon : moonIcon" class="w-5 h-5" />
-        </Button>
-        <a href="https://github.com/Time1sMoney/simple-bilibili" target="_blank">
-          <Button variant="ghost" size="icon">
-            <Icon :icon="githubIcon" class="w-5 h-5" />
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <Button variant="outline" size="sm" @click="exportData" :disabled="timeData.length === 0">
+            <Icon :icon="downloadIcon" class="w-4 h-4 mr-1.5" />导出数据
           </Button>
-        </a>
+          <Button variant="outline" size="sm" @click="importData">
+            <Icon :icon="uploadIcon" class="w-4 h-4 mr-1.5" />导入数据
+          </Button>
+          <input ref="fileInput" type="file" accept=".json" class="hidden" @change="handleFileChange" />
+          <span v-if="importStatus === 'success'" class="text-xs text-green-600 dark:text-green-400">导入成功</span>
+          <span v-else-if="importStatus === 'error'" class="text-xs text-red-600 dark:text-red-400">导入失败，请检查文件格式</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <Button variant="ghost" size="icon" @click="toggle" :title="theme === 'light' ? '切换深色模式' : '切换浅色模式'">
+            <Icon :icon="theme === 'light' ? sunIcon : moonIcon" class="w-5 h-5" />
+          </Button>
+          <a href="https://github.com/Time1sMoney/simple-bilibili" target="_blank">
+            <Button variant="ghost" size="icon">
+              <Icon :icon="githubIcon" class="w-5 h-5" />
+            </Button>
+          </a>
+        </div>
       </div>
 
       <!-- Stats Cards -->
