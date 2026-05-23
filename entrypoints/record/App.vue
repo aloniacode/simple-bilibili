@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 import { formatTime } from '@/lib/utils'
 import type { TimeOfDay } from '@/types'
@@ -12,10 +12,13 @@ import moonIcon from '@iconify-icons/tabler/moon'
 import githubIcon from '@iconify-icons/tabler/brand-github'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Chart } from '@antv/g2'
 
 const { theme, toggle } = useTheme()
 
 const timeData = ref<TimeOfDay[]>([])
+const chartRef = ref<HTMLCanvasElement | null>(null)
+let chart: Chart | null = null
 
 const total = computed(() => timeData.value.reduce((acc, cur) => acc + cur.value, 0))
 
@@ -38,9 +41,58 @@ const dateRange = computed(() => {
   return `${timeData.value[0].date} 至 ${timeData.value[timeData.value.length - 1].date}`
 })
 
+function renderChart() {
+  if (!chartRef.value) return
+  if (chart) chart.destroy()
+
+  const isDark = theme.value === 'dark'
+
+  chart = new Chart({
+    container: chartRef.value,
+    autoFit: true,
+    height: 500,
+  })
+
+  chart.data(timeData.value)
+
+  chart.interval()
+    .encode('x', 'date')
+    .encode('y', 'value')
+    .style('fill', '#FF6699')
+    .style('maxWidth', 40)
+
+  chart.axis('x', {
+    title: false,
+    labelFill: isDark ? '#fff' : '#000',
+    labelFormatter: (date: string) => date.substring(date.indexOf('-') + 1),
+  })
+  chart.axis('y', {
+    title: false,
+    labelFill: isDark ? '#fff' : '#000',
+  })
+
+  chart.interaction('tooltip', {
+    render: (_e: any, { title, items }: any) => {
+      const value = items?.[0]?.value ?? 0
+      return `<div style="padding:8px 12px;background:hsl(var(--card));color:hsl(var(--card-foreground));border-radius:6px;font-size:14px">${title}: ${formatTime(value)}</div>`
+    },
+  })
+
+  chart.render()
+}
+
+watch(timeData, () => {
+  nextTick(renderChart)
+})
+
+watch(theme, () => {
+  if (timeData.value.length > 0) renderChart()
+})
+
 onMounted(() => {
   browser.storage.local.get('time').then((result) => {
     timeData.value = result.time || []
+    nextTick(renderChart)
   })
 })
 </script>
