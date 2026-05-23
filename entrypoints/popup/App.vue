@@ -27,21 +27,20 @@ function openRecordPage() {
   browser.tabs.create({ url: browser.runtime.getURL('record.html') })
 }
 
-const onChangedListener = (changes: Record<string, browser.storage.StorageChange>) => {
-  if (changes.time) {
-    timeData.value = changes.time.newValue || []
-  }
-}
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  browser.storage.local.get('time').then(({ time }) => {
-    timeData.value = time || []
-  })
-  browser.storage.local.onChanged.addListener(onChangedListener)
+  const fetchTime = () => {
+    browser.storage.local.get('time').then(({ time }) => {
+      if (time) timeData.value = time as TimeOfDay[]
+    })
+  }
+  fetchTime()
+  pollTimer = setInterval(fetchTime, 1000)
 })
 
 onUnmounted(() => {
-  browser.storage.local.onChanged.removeListener(onChangedListener)
+  if (pollTimer) clearInterval(pollTimer)
 })
 
 const colOptions = [3, 4, 5]
