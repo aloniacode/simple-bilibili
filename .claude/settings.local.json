@@ -4,7 +4,19 @@
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
       "Bash(pnpm install *)",
-      "Bash(pnpm view *)"
+      "Bash(pnpm view *)",
+      "Bash(ls -la html/)",
+      "Bash(ls -la src/)",
+      "Bash(ls -la pages/)",
+      "Bash(ls -la components/)",
+      "Bash(ls -la *.old *.bak *.orig)",
+      "Bash(ls html/)",
+      "Bash(ls -d public/icons)",
+      "Bash(ls entrypoints/)",
+      "Bash(git status *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(ls src/)",
+      "Bash(ls -la .wxt/tsconfig.json)"
     ]
   }
 }

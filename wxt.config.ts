@@ -14,7 +14,6 @@ export default defineConfig({
       '128': 'public/icons/icon128.png',
     },
     action: {
-      default_popup: 'popup/index.html',
       default_icon: 'public/icons/icon48.png',
       default_title: 'Simple Bilibili',
     },
