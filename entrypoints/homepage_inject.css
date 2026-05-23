@@ -1,0 +1,84 @@
+:root {
+  --columns: 4;
+}
+.hidden {
+  display: none !important;
+}
+.recommended-swipe {
+  display: none !important;
+}
+.bili-header__bar {
+  padding: 0 140px !important;
+}
+.center-search__bar {
+  max-width: 800px !important;
+}
+.bili-header .bili-header__banner {
+  z-index: 1000 !important;
+}
+.left-entry {
+  display: none !important;
+}
+.right-entry > .right-entry-item {
+  display: none !important;
+}
+.vip-wrap {
+  display: none !important;
+}
+.channel-icons,
+.channel-items__right {
+  display: none !important;
+}
+.channel-items__left {
+  padding: 0 !important;
+  border-right: none !important;
+}
+.feed-roll-btn {
+  position: fixed !important;
+  left: unset !important;
+  top: unset !important;
+  right: 40px !important;
+  top: 50% !important;
+  z-index: 9999 !important;
+  transform: translateY(-50%) !important;
+}
+.feed-roll-btn::after {
+  content: 'Shift + F';
+}
+.roll-btn {
+  width: fit-content !important;
+}
+.roll-btn > svg {
+  width: 32px !important;
+  height: 32px !important;
+  margin-bottom: 0 !important;
+}
+.roll-btn > span {
+  display: none !important;
+}
+.palette-button-wrap {
+  display: none !important;
+}
+.container {
+  grid-template-columns: repeat(var(--columns), 1fr) !important;
+}
+.floor-single-card {
+  display: none !important;
+}
+.bili-live-card {
+  margin: 0 !important;
+}
+.feed-card,
+.bili-video-card {
+  margin: 0 !important;
+}
+.bili-video-card > *:not(.bili-video-card__wrap) {
+  display: none !important;
+}
+.adblock-tips {
+  display: none !important;
+}
+.header-channel-fixed-left,
+.header-channel-fixed-center {
+  display: none !important;
+}
