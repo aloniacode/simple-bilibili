@@ -24,7 +24,7 @@ function setColumns(cols: number) {
 }
 
 function openRecordPage() {
-  browser.tabs.create({ url: browser.runtime.getURL('record/index.html') })
+  browser.tabs.create({ url: browser.runtime.getURL('record.html') })
 }
 
 const onChangedListener = (changes: Record<string, browser.storage.StorageChange>) => {
