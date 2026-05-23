@@ -27,37 +27,35 @@ const startDate = ref('')
 const endDate = ref('')
 let chart: Chart | null = null
 
-const filteredData = computed(() => {
+const chartData = computed(() => {
   if (!startDate.value || !endDate.value) return timeData.value
   return timeData.value.filter(
     (item) => item.date >= startDate.value && item.date <= endDate.value
   )
 })
 
-const total = computed(() => filteredData.value.reduce((acc, cur) => acc + cur.value, 0))
+const total = computed(() => chartData.value.reduce((acc, cur) => acc + cur.value, 0))
 
 const average = computed(() => {
-  if (filteredData.value.length === 0) return 0
-  return total.value / filteredData.value.length
+  if (chartData.value.length === 0) return 0
+  return total.value / chartData.value.length
 })
 
 const maxDay = computed(() => {
-  if (filteredData.value.length === 0) return ''
-  let max = filteredData.value[0]
-  for (let i = 1; i < filteredData.value.length; i++) {
-    if (filteredData.value[i].value > max.value) max = filteredData.value[i]
+  if (chartData.value.length === 0) return ''
+  let max = chartData.value[0]
+  for (let i = 1; i < chartData.value.length; i++) {
+    if (chartData.value[i].value > max.value) max = chartData.value[i]
   }
   return max.date
 })
 
-const dateRange = computed(() => {
-  if (filteredData.value.length === 0) return ''
-  return `${filteredData.value[0].date} 至 ${filteredData.value[filteredData.value.length - 1].date}`
-})
-
 function renderChart() {
-  if (!chartRef.value) return
-  if (chart) chart.destroy()
+  if (!chartRef.value || chartData.value.length === 0) return
+  if (chart) {
+    chart.destroy()
+    chart = null
+  }
 
   const isDark = theme.value === 'dark'
 
@@ -67,19 +65,19 @@ function renderChart() {
     height: 500,
   })
 
-  chart.data(filteredData.value)
-
   chart.line()
+    .data(chartData.value)
     .encode('x', 'date')
     .encode('y', 'value')
     .style('stroke', '#FF6699')
     .style('lineWidth', 2)
 
   chart.point()
+    .data(chartData.value)
     .encode('x', 'date')
     .encode('y', 'value')
     .style('fill', '#FF6699')
-    .style('size', 4)
+    .style('size', 3)
 
   chart.axis('x', {
     title: false,
@@ -102,17 +100,12 @@ function renderChart() {
   chart.render()
 }
 
-watch(filteredData, () => {
+function triggerRender() {
   nextTick(renderChart)
-})
+}
 
-watch(theme, () => {
-  if (filteredData.value.length > 0) renderChart()
-})
-
-watch([startDate, endDate], () => {
-  nextTick(renderChart)
-})
+watch(chartData, triggerRender)
+watch(theme, triggerRender)
 
 function exportData() {
   const blob = new Blob([JSON.stringify(timeData.value, null, 2)], { type: 'application/json' })
@@ -171,19 +164,18 @@ function handleFileChange(e: Event) {
 onMounted(() => {
   browser.storage.local.get('time').then((result) => {
     const data = (result.time || []) as TimeOfDay[]
-    timeData.value = data
     if (data.length > 0) {
       startDate.value = data[0].date
       endDate.value = data[data.length - 1].date
     }
-    nextTick(renderChart)
+    timeData.value = data
   })
 })
 </script>
 
 <template>
   <div class="min-h-full bg-background">
-    <div class="container mx-auto max-w-4xl px-6 py-8 space-y-6">
+    <div class="mx-auto max-w-4xl px-6 py-8 space-y-6">
       <!-- Header -->
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
@@ -210,64 +202,69 @@ onMounted(() => {
       </div>
 
       <!-- Stats Cards -->
-      <div class="grid grid-cols-4 gap-4">
-        <Card class="p-5 flex items-center gap-4">
-          <Icon :icon="clockIcon" class="w-8 h-8 text-primary shrink-0" />
-          <div>
-            <p class="text-sm text-muted-foreground">总时长</p>
-            <p class="text-xl font-bold">{{ formatTime(total) }}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <Card class="p-4 flex items-center gap-3">
+          <Icon :icon="clockIcon" class="w-7 h-7 text-primary shrink-0" />
+          <div class="min-w-0">
+            <p class="text-xs text-muted-foreground">总时长</p>
+            <p class="text-lg font-bold truncate">{{ formatTime(total) }}</p>
           </div>
         </Card>
-        <Card class="p-5 flex items-center gap-4">
-          <Icon :icon="chartBarIcon" class="w-8 h-8 text-primary shrink-0" />
-          <div>
-            <p class="text-sm text-muted-foreground">平均每天浏览</p>
-            <p class="text-xl font-bold">{{ formatTime(average) }}</p>
+        <Card class="p-4 flex items-center gap-3">
+          <Icon :icon="chartBarIcon" class="w-7 h-7 text-primary shrink-0" />
+          <div class="min-w-0">
+            <p class="text-xs text-muted-foreground">平均每天浏览</p>
+            <p class="text-lg font-bold truncate">{{ formatTime(average) }}</p>
           </div>
         </Card>
-        <Card v-if="filteredData.length > 0" class="p-5 flex items-center gap-4">
-          <Icon :icon="eyeIcon" class="w-8 h-8 text-primary shrink-0" />
-          <div>
-            <p class="text-sm text-muted-foreground">浏览最久的一天</p>
-            <p class="text-xl font-bold">{{ maxDay }}</p>
+        <Card class="p-4 flex items-center gap-3">
+          <Icon :icon="eyeIcon" class="w-7 h-7 text-primary shrink-0" />
+          <div class="min-w-0">
+            <p class="text-xs text-muted-foreground">浏览最久的一天</p>
+            <p class="text-lg font-bold truncate">{{ maxDay || '-' }}</p>
           </div>
         </Card>
-        <Card class="p-5 flex items-center gap-4">
-          <Icon :icon="calendarIcon" class="w-8 h-8 text-primary shrink-0" />
-          <div>
-            <p class="text-sm text-muted-foreground">统计天数</p>
-            <p class="text-xl font-bold">{{ filteredData.length }}</p>
+        <Card class="p-4 flex items-center gap-3">
+          <Icon :icon="calendarIcon" class="w-7 h-7 text-primary shrink-0" />
+          <div class="min-w-0">
+            <p class="text-xs text-muted-foreground">统计天数</p>
+            <p class="text-lg font-bold">{{ chartData.length }}</p>
           </div>
         </Card>
       </div>
 
       <!-- Date Range Filter -->
-      <div class="flex items-center justify-center gap-3">
-        <label class="text-sm text-muted-foreground">日期范围</label>
+      <div class="flex items-center justify-center gap-2">
+        <label class="text-sm text-muted-foreground shrink-0">日期筛选</label>
         <input
           type="date"
           v-model="startDate"
           :max="endDate"
-          class="rounded-md border bg-background px-3 py-1.5 text-sm text-foreground"
+          class="rounded-md border px-2 py-1 text-sm bg-background text-foreground"
         />
         <span class="text-sm text-muted-foreground">至</span>
         <input
           type="date"
           v-model="endDate"
           :min="startDate"
-          class="rounded-md border bg-background px-3 py-1.5 text-sm text-foreground"
+          class="rounded-md border px-2 py-1 text-sm bg-background text-foreground"
         />
       </div>
 
       <!-- Chart -->
       <Card class="p-6">
-        <div v-if="filteredData.length > 0" class="text-center text-sm text-muted-foreground mb-4">
-          <span class="font-semibold text-foreground">{{ dateRange }}</span>
-          总计 <span class="font-semibold text-foreground">{{ filteredData.length }}</span> 天统计数据
+        <div v-if="chartData.length === 0" class="h-[400px] flex items-center justify-center text-muted-foreground text-sm">
+          暂无数据
         </div>
-        <div class="h-[500px]">
-          <div ref="chartRef"></div>
-        </div>
+        <template v-else>
+          <div class="text-center text-sm text-muted-foreground mb-4">
+            {{ chartData[0].date }} 至 {{ chartData[chartData.length - 1].date }}
+            &middot; {{ chartData.length }} 天
+          </div>
+          <div class="h-[500px]">
+            <div ref="chartRef" class="w-full h-full"></div>
+          </div>
+        </template>
       </Card>
     </div>
   </div>
