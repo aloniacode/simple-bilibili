@@ -62,7 +62,6 @@ function renderChart() {
   chart = new Chart({
     container: chartRef.value,
     autoFit: true,
-    height: 500,
   })
 
   chart.line()
@@ -174,8 +173,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-full bg-background">
-    <div class="mx-auto max-w-4xl px-6 py-8 space-y-6">
+  <div class="h-screen overflow-hidden bg-background">
+    <div class="mx-auto max-w-4xl px-6 py-4 h-full flex flex-col gap-4">
       <!-- Header -->
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
@@ -252,16 +251,16 @@ onMounted(() => {
       </div>
 
       <!-- Chart -->
-      <Card class="p-6">
-        <div v-if="chartData.length === 0" class="h-[400px] flex items-center justify-center text-muted-foreground text-sm">
+      <Card class="p-4 flex flex-col flex-1 min-h-0">
+        <div v-if="chartData.length === 0" class="flex-1 flex items-center justify-center text-muted-foreground text-sm">
           暂无数据
         </div>
         <template v-else>
-          <div class="text-center text-sm text-muted-foreground mb-4">
+          <div class="text-center text-xs text-muted-foreground mb-2 shrink-0">
             {{ chartData[0].date }} 至 {{ chartData[chartData.length - 1].date }}
             &middot; {{ chartData.length }} 天
           </div>
-          <div class="h-[500px]">
+          <div class="flex-1 min-h-0">
             <div ref="chartRef" class="w-full h-full"></div>
           </div>
         </template>
