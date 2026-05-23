@@ -15,9 +15,6 @@ export default defineBackground(() => {
           totalTime = target.value
           return
         }
-        if (time.length >= 30) {
-          time.shift()
-        }
         time.push(todayDefault)
         browser.storage.local.set({ time })
       } else {

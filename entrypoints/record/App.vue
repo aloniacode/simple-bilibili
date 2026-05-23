@@ -7,6 +7,7 @@ import { Icon } from '@iconify/vue'
 import clockIcon from '@iconify-icons/tabler/clock'
 import chartBarIcon from '@iconify-icons/tabler/chart-bar'
 import eyeIcon from '@iconify-icons/tabler/eye'
+import calendarIcon from '@iconify-icons/tabler/calendar'
 import sunIcon from '@iconify-icons/tabler/sun'
 import moonIcon from '@iconify-icons/tabler/moon'
 import githubIcon from '@iconify-icons/tabler/brand-github'
@@ -22,27 +23,36 @@ const timeData = ref<TimeOfDay[]>([])
 const chartRef = ref<HTMLDivElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const importStatus = ref<'idle' | 'success' | 'error'>('idle')
+const startDate = ref('')
+const endDate = ref('')
 let chart: Chart | null = null
 
-const total = computed(() => timeData.value.reduce((acc, cur) => acc + cur.value, 0))
+const filteredData = computed(() => {
+  if (!startDate.value || !endDate.value) return timeData.value
+  return timeData.value.filter(
+    (item) => item.date >= startDate.value && item.date <= endDate.value
+  )
+})
+
+const total = computed(() => filteredData.value.reduce((acc, cur) => acc + cur.value, 0))
 
 const average = computed(() => {
-  if (timeData.value.length === 0) return 0
-  return total.value / timeData.value.length
+  if (filteredData.value.length === 0) return 0
+  return total.value / filteredData.value.length
 })
 
 const maxDay = computed(() => {
-  if (timeData.value.length === 0) return ''
-  let max = timeData.value[0]
-  for (let i = 1; i < timeData.value.length; i++) {
-    if (timeData.value[i].value > max.value) max = timeData.value[i]
+  if (filteredData.value.length === 0) return ''
+  let max = filteredData.value[0]
+  for (let i = 1; i < filteredData.value.length; i++) {
+    if (filteredData.value[i].value > max.value) max = filteredData.value[i]
   }
   return max.date
 })
 
 const dateRange = computed(() => {
-  if (timeData.value.length === 0) return ''
-  return `${timeData.value[0].date} 至 ${timeData.value[timeData.value.length - 1].date}`
+  if (filteredData.value.length === 0) return ''
+  return `${filteredData.value[0].date} 至 ${filteredData.value[filteredData.value.length - 1].date}`
 })
 
 function renderChart() {
@@ -57,13 +67,19 @@ function renderChart() {
     height: 500,
   })
 
-  chart.data(timeData.value)
+  chart.data(filteredData.value)
 
-  chart.interval()
+  chart.line()
+    .encode('x', 'date')
+    .encode('y', 'value')
+    .style('stroke', '#FF6699')
+    .style('lineWidth', 2)
+
+  chart.point()
     .encode('x', 'date')
     .encode('y', 'value')
     .style('fill', '#FF6699')
-    .style('maxWidth', 40)
+    .style('size', 4)
 
   chart.axis('x', {
     title: false,
@@ -86,12 +102,16 @@ function renderChart() {
   chart.render()
 }
 
-watch(timeData, () => {
+watch(filteredData, () => {
   nextTick(renderChart)
 })
 
 watch(theme, () => {
-  if (timeData.value.length > 0) renderChart()
+  if (filteredData.value.length > 0) renderChart()
+})
+
+watch([startDate, endDate], () => {
+  nextTick(renderChart)
 })
 
 function exportData() {
@@ -133,11 +153,12 @@ function handleFileChange(e: Event) {
 
       const result = Array.from(merged.entries())
         .sort(([a], [b]) => a.localeCompare(b))
-        .slice(-30)
         .map(([date, value]) => ({ date, value }))
 
       timeData.value = result
       browser.storage.local.set({ time: result })
+      startDate.value = result[0]?.date ?? ''
+      endDate.value = result[result.length - 1]?.date ?? ''
       importStatus.value = 'success'
     } catch {
       importStatus.value = 'error'
@@ -149,7 +170,12 @@ function handleFileChange(e: Event) {
 
 onMounted(() => {
   browser.storage.local.get('time').then((result) => {
-    timeData.value = result.time || []
+    const data = (result.time || []) as TimeOfDay[]
+    timeData.value = data
+    if (data.length > 0) {
+      startDate.value = data[0].date
+      endDate.value = data[data.length - 1].date
+    }
     nextTick(renderChart)
   })
 })
@@ -162,10 +188,10 @@ onMounted(() => {
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" @click="exportData" :disabled="timeData.length === 0">
-            <Icon :icon="uploadIcon" class="w-4 h-4 mr-1.5" />导出数据
+            <Icon :icon="downloadIcon" class="w-4 h-4 mr-1.5" />导出数据
           </Button>
           <Button variant="outline" size="sm" @click="importData">
-            <Icon :icon="downloadIcon" class="w-4 h-4 mr-1.5" />导入数据
+            <Icon :icon="uploadIcon" class="w-4 h-4 mr-1.5" />导入数据
           </Button>
           <input ref="fileInput" type="file" accept=".json" class="hidden" @change="handleFileChange" />
           <span v-if="importStatus === 'success'" class="text-xs text-green-600 dark:text-green-400">导入成功</span>
@@ -184,7 +210,7 @@ onMounted(() => {
       </div>
 
       <!-- Stats Cards -->
-      <div class="grid grid-cols-3 gap-4">
+      <div class="grid grid-cols-4 gap-4">
         <Card class="p-5 flex items-center gap-4">
           <Icon :icon="clockIcon" class="w-8 h-8 text-primary shrink-0" />
           <div>
@@ -199,30 +225,50 @@ onMounted(() => {
             <p class="text-xl font-bold">{{ formatTime(average) }}</p>
           </div>
         </Card>
-        <Card v-if="timeData.length > 0" class="p-5 flex items-center gap-4">
+        <Card v-if="filteredData.length > 0" class="p-5 flex items-center gap-4">
           <Icon :icon="eyeIcon" class="w-8 h-8 text-primary shrink-0" />
           <div>
             <p class="text-sm text-muted-foreground">浏览最久的一天</p>
             <p class="text-xl font-bold">{{ maxDay }}</p>
           </div>
         </Card>
+        <Card class="p-5 flex items-center gap-4">
+          <Icon :icon="calendarIcon" class="w-8 h-8 text-primary shrink-0" />
+          <div>
+            <p class="text-sm text-muted-foreground">统计天数</p>
+            <p class="text-xl font-bold">{{ filteredData.length }}</p>
+          </div>
+        </Card>
       </div>
 
-      <!-- Chart placeholder -->
+      <!-- Date Range Filter -->
+      <div class="flex items-center justify-center gap-3">
+        <label class="text-sm text-muted-foreground">日期范围</label>
+        <input
+          type="date"
+          v-model="startDate"
+          :max="endDate"
+          class="rounded-md border bg-background px-3 py-1.5 text-sm text-foreground"
+        />
+        <span class="text-sm text-muted-foreground">至</span>
+        <input
+          type="date"
+          v-model="endDate"
+          :min="startDate"
+          class="rounded-md border bg-background px-3 py-1.5 text-sm text-foreground"
+        />
+      </div>
+
+      <!-- Chart -->
       <Card class="p-6">
-        <div v-if="timeData.length > 0" class="text-center text-sm text-muted-foreground mb-4">
+        <div v-if="filteredData.length > 0" class="text-center text-sm text-muted-foreground mb-4">
           <span class="font-semibold text-foreground">{{ dateRange }}</span>
-          总计 <span class="font-semibold text-foreground">{{ timeData.length }}</span> 天统计数据
-          <span>（单位：秒）</span>
+          总计 <span class="font-semibold text-foreground">{{ filteredData.length }}</span> 天统计数据
         </div>
         <div class="h-[500px]">
           <div ref="chartRef"></div>
         </div>
       </Card>
-
-      <p class="text-center text-sm text-muted-foreground pb-8">
-        *仅显示最近30天的数据
-      </p>
     </div>
   </div>
 </template>
