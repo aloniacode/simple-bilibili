@@ -78,11 +78,8 @@ function renderChart() {
 
   chart.interaction('tooltip', {
     render: (_e: unknown, { title, items }: { title: string; items?: Array<{ value: number }> }) => {
-      const v = items?.[0]?.value ?? 0
-      const mins = Math.floor(v / 60)
-      const secs = v % 60
-      const time = mins > 0 ? `${mins}分${secs}秒` : `${secs}秒`
-      return `<div style="padding:8px 12px;background:hsl(var(--card));color:hsl(var(--card-foreground));border-radius:6px;font-size:14px">${title}: ${time}</div>`
+      const value = items?.[0]?.value ?? 0
+      return `<div style="padding:8px 12px;background:hsl(var(--card));color:hsl(var(--card-foreground));border-radius:6px;font-size:14px">${title}: ${formatTime(value)}</div>`
     },
   })
 
