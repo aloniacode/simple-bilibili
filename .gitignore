@@ -13,6 +13,8 @@ dist-ssr
 .output
 .wxt
 *.local
+.claude
+docs/superpowers
 
 # Editor directories and files
 .vscode/*
@@ -24,3 +26,4 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
